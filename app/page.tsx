@@ -293,8 +293,12 @@ export default function Home() {
   );
   const browseOptions = useMemo(
     () => ({
-      developers: [...new Set(products.map((product) => product.developer))].sort(),
-      types: [...new Set(products.map((product) => product.productType))].sort(),
+      developers: [
+        ...new Set(products.map((product) => product.developer)),
+      ].sort(),
+      types: [
+        ...new Set(products.map((product) => product.productType)),
+      ].sort(),
       formats: [
         ...new Set(
           products.flatMap((product) =>
@@ -304,12 +308,14 @@ export default function Home() {
           ),
         ),
       ].sort(),
-      decades: [...new Set(
-        products
-          .map((product) => Number(product.year))
-          .filter(Number.isFinite)
-          .map((year) => Math.floor(year / 10) * 10),
-      )].sort((a, b) => a - b),
+      decades: [
+        ...new Set(
+          products
+            .map((product) => Number(product.year))
+            .filter(Number.isFinite)
+            .map((year) => Math.floor(year / 10) * 10),
+        ),
+      ].sort((a, b) => a - b),
     }),
     [products],
   );
@@ -324,393 +330,518 @@ export default function Home() {
   };
 
   return (
-    <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
-      <header className="site-header">
-        <a className="wordmark" href="/">
-          <span className="mark">A</span>
-          <span>audioplugin.io</span>
-          <small>archive</small>
-        </a>
-        <nav
-          id="primary-navigation"
-          className={menuOpen ? 'mobile-nav open' : 'mobile-nav'}
-          aria-label="Primary navigation"
-        >
-          <a href="#browse">Browse</a>
-          <a href="#recent">Recent changes</a>
-          <a href="/status/discontinued">Discontinued</a>
-          <a href="#about">About</a>
-        </nav>
-        <div className="header-actions">
-          <a className="contribute" href="/submit">
-            Submit a plugin
+    <main className="archive-home">
+      <div className="archive-frame">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        <header className="site-header">
+          <a className="wordmark" href="/">
+            <span className="mark">A</span>
+            <span>audioplugin.io</span>
+            <small>archive</small>
           </a>
-          <a className="contribute" href="/admin">
-            Editor access
-          </a>
-          <button
-            className="menu-button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation"
-            aria-controls="primary-navigation"
-            aria-expanded={menuOpen}
+          <nav
+            id="primary-navigation"
+            className={menuOpen ? 'mobile-nav open' : 'mobile-nav'}
+            aria-label="Primary navigation"
           >
-            {menuOpen ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
-      <section className="masthead">
-        <div className="mast-copy">
-          <p className="eyebrow">A community-maintained historical archive</p>
-          <h1>
-            Audio software,
-            <br />
-            <em>with a past.</em>
-          </h1>
-          <p className="intro">
-            A factual, evolving record of the instruments, effects, and tools
-            that shaped recorded music.
-          </p>
-        </div>
-        <div className="search-panel">
-          <label htmlFor="archive-search">Search the archive</label>
-          <div className="search-box">
-            <Search size={20} />
-            <input
-              id="archive-search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Try “Pro-53”, “reverb”, or a developer"
-              autoComplete="off"
-            />
-            <kbd>⌘ K</kbd>
-          </div>
-          <p>
-            {catalogStatus === 'error'
-              ? 'The live catalog is temporarily unavailable.'
-              : 'Search products, developers, and instrument types.'}
-          </p>
-          {query && (
-            <div className="search-results" aria-live="polite">
-              <span>
-                {results.length} product{results.length === 1 ? '' : 's'}{' '}
-                matching “{query}”
-              </span>
-              {results.length ? (
-                results.slice(0, 8).map((product) => (
-                  <a
-                    key={`${product.developerSlug}-${product.slug}`}
-                    href={`/plugin/${product.developerSlug}/${product.slug}`}
-                  >
-                    <b>{product.name}</b>
-                    <small>
-                      {product.developer} · {product.year}
-                    </small>
-                    <ChevronRight size={15} />
-                  </a>
-                ))
-              ) : (
-                <p>
-                  {catalogStatus === 'loading'
-                    ? 'Loading the archive…'
-                    : 'No archive entries match that search yet.'}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-      <section className="archive-stats" aria-label="Live archive totals">
-        <span>
-          <b>{stats ? number.format(stats.products) : '—'}</b> products indexed
-        </span>
-        <span>
-          <b>{stats ? number.format(stats.developers) : '—'}</b> developers
-          documented
-        </span>
-        <span>
-          <b>
-            {stats?.earliestReleaseYear
-              ? `${stats.earliestReleaseYear}–today`
-              : '—'}
-          </b>{' '}
-          release history
-        </span>
-        <span>
-          <b>{stats ? number.format(stats.contributors) : '—'}</b> community
-          contributors
-        </span>
-      </section>
-
-      <section className="content-section feature-section" id="featured">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Featured archive entry</p>
-            <h2>
-              {featuredProduct?.slug === 'pro-53' ? (
-                <>
-                  A living record of
-                  <br />
-                  the <em>Prophet-5</em> legacy.
-                </>
-              ) : featuredProduct ? (
-                <>
-                  A closer look at
-                  <br />
-                  <em>{featuredProduct.name}</em>.
-                </>
-              ) : (
-                'Loading the featured record…'
-              )}
-            </h2>
-          </div>
-          {featuredProduct && (
-            <a
-              href={`/plugin/${featuredProduct.developerSlug}/${featuredProduct.slug}`}
-              className="text-link"
-            >
-              View complete entry <ArrowRight size={16} />
+            <a href="#browse">Browse</a>
+            <a href="#recent">Recent changes</a>
+            <a href="/status/discontinued">Discontinued</a>
+            <a href="#about">About</a>
+          </nav>
+          <div className="header-actions">
+            <a className="header-search" href="#archive-search">
+              <Search size={14} /> Search
             </a>
-          )}
-        </div>
-        {featuredProduct ? (
-          <div className="feature-entry">
-            <div className="feature-art">
-              <ProductArt product={featuredProduct} large />
-            </div>
-            <article className="feature-copy">
-              <div className="entry-kicker">
-                <span
-                  className={`status ${featuredProduct.status === 'Discontinued' ? 'discontinued' : ''}`}
-                >
-                  {featuredProduct.status}
-                </span>
-                <span>
-                  {featuredProduct.year}
-                  {featuredProduct.discontinuedYear
-                    ? `–${featuredProduct.discontinuedYear}`
-                    : '–today'}
-                </span>
-              </div>
-              <h3>
-                {featuredProduct.developer}
-                <br />
-                <strong>{featuredProduct.name}</strong>
-              </h3>
-              <p>{featuredProduct.shortDescription}</p>
-              <dl>
-                <div>
-                  <dt>Type</dt>
-                  <dd>{featuredProduct.productType}</dd>
-                </div>
-                <div>
-                  <dt>Formats</dt>
-                  <dd>{featuredProduct.formats}</dd>
-                </div>
-                <div>
-                  <dt>Latest version</dt>
-                  <dd>
-                    {featuredProduct.latestVersion}{' '}
-                    {featuredProduct.latestVersionYear && (
-                      <small>{featuredProduct.latestVersionYear}</small>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              <a
-                className="entry-link"
-                href={`/plugin/${featuredProduct.developerSlug}/${featuredProduct.slug}`}
-              >
-                Explore entry <ArrowRight size={17} />
-              </a>
-            </article>
+            <a className="contribute" href="/submit">
+              Submit a plugin
+            </a>
+            <a className="contribute" href="/admin">
+              Editor access
+            </a>
+            <button
+              className="menu-button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label="Toggle navigation"
+              aria-controls="primary-navigation"
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X /> : <Menu />}
+            </button>
           </div>
-        ) : (
-          <div className="catalog-loading" role="status">
-            {catalogStatus === 'error'
-              ? 'The featured record could not be loaded.'
-              : 'Loading the archive…'}
+        </header>
+        <section className="masthead">
+          <div className="mast-copy">
+            <p className="eyebrow">A community-maintained historical archive</p>
+            <h1>
+              Audio software,
+              <br />
+              <em>with a past.</em>
+            </h1>
+            <p className="intro">
+              A factual, evolving record of the instruments, effects, and tools
+              that shaped recorded music.
+            </p>
           </div>
-        )}
-      </section>
-
-      <section className="content-section recent-section" id="recent">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">New & revised</p>
-            <h2>Recently in the archive</h2>
-          </div>
-          <a href="#browse" className="text-link">
-            Browse the collection <ArrowRight size={16} />
-          </a>
-        </div>
-        {recentProducts.length ? (
-          <div className="product-grid">
-            {recentProducts.map((product, index) => (
-              <ProductCard
-                key={`${product.developerSlug}-${product.slug}`}
-                product={product}
-                index={index}
+          <div className="search-panel">
+            <label htmlFor="archive-search">Search the archive</label>
+            <div className="search-box">
+              <Search size={20} />
+              <input
+                id="archive-search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Try “Pro-53”, “reverb”, or a developer"
+                autoComplete="off"
               />
+              <kbd>⌘ K</kbd>
+            </div>
+            <p>
+              {catalogStatus === 'error'
+                ? 'The live catalog is temporarily unavailable.'
+                : 'Search products, developers, and instrument types.'}
+            </p>
+            {query && (
+              <div className="search-results" aria-live="polite">
+                <span>
+                  {results.length} product{results.length === 1 ? '' : 's'}{' '}
+                  matching “{query}”
+                </span>
+                {results.length ? (
+                  results.slice(0, 8).map((product) => (
+                    <a
+                      key={`${product.developerSlug}-${product.slug}`}
+                      href={`/plugin/${product.developerSlug}/${product.slug}`}
+                    >
+                      <b>{product.name}</b>
+                      <small>
+                        {product.developer} · {product.year}
+                      </small>
+                      <ChevronRight size={15} />
+                    </a>
+                  ))
+                ) : (
+                  <p>
+                    {catalogStatus === 'loading'
+                      ? 'Loading the archive…'
+                      : 'No archive entries match that search yet.'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+        <section className="archive-stats" aria-label="Live archive totals">
+          <span>
+            <b>{stats ? number.format(stats.products) : '—'}</b> products
+            indexed
+          </span>
+          <span>
+            <b>{stats ? number.format(stats.developers) : '—'}</b> developers
+            documented
+          </span>
+          <span>
+            <b>
+              {stats?.earliestReleaseYear
+                ? `${stats.earliestReleaseYear}–today`
+                : '—'}
+            </b>{' '}
+            release history
+          </span>
+          <span>
+            <b>{stats ? number.format(stats.contributors) : '—'}</b> community
+            contributors
+          </span>
+        </section>
+
+        <section className="content-section feature-section" id="featured">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Featured archive entry</p>
+              <h2>
+                {featuredProduct?.slug === 'pro-53' ? (
+                  <>
+                    A living record of
+                    <br />
+                    the <em>Prophet-5</em> legacy.
+                  </>
+                ) : featuredProduct ? (
+                  <>
+                    A closer look at
+                    <br />
+                    <em>{featuredProduct.name}</em>.
+                  </>
+                ) : (
+                  'Loading the featured record…'
+                )}
+              </h2>
+            </div>
+            {featuredProduct && (
+              <a
+                href={`/plugin/${featuredProduct.developerSlug}/${featuredProduct.slug}`}
+                className="text-link"
+              >
+                View complete entry <ArrowRight size={16} />
+              </a>
+            )}
+          </div>
+          {featuredProduct ? (
+            <div className="feature-entry">
+              <div className="feature-art">
+                <ProductArt product={featuredProduct} large />
+              </div>
+              <article className="feature-copy">
+                <div className="entry-kicker">
+                  <span
+                    className={`status ${featuredProduct.status === 'Discontinued' ? 'discontinued' : ''}`}
+                  >
+                    {featuredProduct.status}
+                  </span>
+                  <span>
+                    {featuredProduct.year}
+                    {featuredProduct.discontinuedYear
+                      ? `–${featuredProduct.discontinuedYear}`
+                      : '–today'}
+                  </span>
+                </div>
+                <h3>
+                  {featuredProduct.developer}
+                  <br />
+                  <strong>{featuredProduct.name}</strong>
+                </h3>
+                <p>{featuredProduct.shortDescription}</p>
+                <dl>
+                  <div>
+                    <dt>Type</dt>
+                    <dd>{featuredProduct.productType}</dd>
+                  </div>
+                  <div>
+                    <dt>Formats</dt>
+                    <dd>{featuredProduct.formats}</dd>
+                  </div>
+                  <div>
+                    <dt>Latest version</dt>
+                    <dd>
+                      {featuredProduct.latestVersion}{' '}
+                      {featuredProduct.latestVersionYear && (
+                        <small>{featuredProduct.latestVersionYear}</small>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <a
+                  className="entry-link"
+                  href={`/plugin/${featuredProduct.developerSlug}/${featuredProduct.slug}`}
+                >
+                  Explore entry <ArrowRight size={17} />
+                </a>
+              </article>
+            </div>
+          ) : (
+            <div className="catalog-loading" role="status">
+              {catalogStatus === 'error'
+                ? 'The featured record could not be loaded.'
+                : 'Loading the archive…'}
+            </div>
+          )}
+        </section>
+
+        <section className="content-section recent-section" id="recent">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">New & revised</p>
+              <h2>Recently in the archive</h2>
+            </div>
+            <a href="#browse" className="text-link">
+              Browse the collection <ArrowRight size={16} />
+            </a>
+          </div>
+          {recentProducts.length ? (
+            <div className="product-grid">
+              {recentProducts.map((product, index) => (
+                <ProductCard
+                  key={`${product.developerSlug}-${product.slug}`}
+                  product={product}
+                  index={index}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="catalog-loading" role="status">
+              {catalogStatus === 'error'
+                ? 'Recent records could not be loaded.'
+                : 'Loading recent records…'}
+            </div>
+          )}
+        </section>
+
+        <section className="content-section browse-section" id="browse">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Explore the collection</p>
+              <h2>Browse by category</h2>
+            </div>
+            <p className="section-note">
+              Software organized by function, history, and the people who made
+              it.
+            </p>
+          </div>
+          <div className="category-columns">
+            {categoryGroups.map((group) => (
+              <div key={group.name}>
+                <h3>{group.name}</h3>
+                {group.slugs.map((slug) => {
+                  const category = categories.find(
+                    (item) => item.slug === slug,
+                  );
+                  return (
+                    <a key={slug} href={`/category/${slug}`}>
+                      <span>{category?.name ?? categoryNames[slug]}</span>
+                      <small>
+                        {catalogStatus === 'ready'
+                          ? `${category?.count ?? 0} ${(category?.count ?? 0) === 1 ? 'entry' : 'entries'}`
+                          : '—'}
+                      </small>
+                      <ArrowRight size={15} />
+                    </a>
+                  );
+                })}
+              </div>
             ))}
           </div>
-        ) : (
-          <div className="catalog-loading" role="status">
-            {catalogStatus === 'error'
-              ? 'Recent records could not be loaded.'
-              : 'Loading recent records…'}
-          </div>
-        )}
-      </section>
-
-      <section className="content-section browse-section" id="browse">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Explore the collection</p>
-            <h2>Browse by category</h2>
-          </div>
-          <p className="section-note">
-            Software organized by function, history, and the people who made it.
-          </p>
-        </div>
-        <div className="category-columns">
-          {categoryGroups.map((group) => (
-            <div key={group.name}>
-              <h3>{group.name}</h3>
-              {group.slugs.map((slug) => {
-                const category = categories.find((item) => item.slug === slug);
-                return (
-                  <a key={slug} href={`/category/${slug}`}>
-                    <span>{category?.name ?? categoryNames[slug]}</span>
+          <div className="archive-browser" aria-label="Filter archive entries">
+            <div className="browser-heading">
+              <div>
+                <p className="eyebrow">Full catalog</p>
+                <h3>Find a specific release</h3>
+              </div>
+              <span>{browseProducts.length} matching entries</span>
+            </div>
+            <div className="browser-filters">
+              <label>
+                Developer
+                <select
+                  value={browseFilters.developer}
+                  onChange={(event) =>
+                    setBrowseFilters({
+                      ...browseFilters,
+                      developer: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">All developers</option>
+                  {browseOptions.developers.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Type
+                <select
+                  value={browseFilters.type}
+                  onChange={(event) =>
+                    setBrowseFilters({
+                      ...browseFilters,
+                      type: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">All types</option>
+                  {browseOptions.types.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Format
+                <select
+                  value={browseFilters.format}
+                  onChange={(event) =>
+                    setBrowseFilters({
+                      ...browseFilters,
+                      format: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">All formats</option>
+                  {browseOptions.formats.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Status
+                <select
+                  value={browseFilters.status}
+                  onChange={(event) =>
+                    setBrowseFilters({
+                      ...browseFilters,
+                      status: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">All statuses</option>
+                  <option value="Active">Current</option>
+                  <option value="Discontinued">Archived</option>
+                </select>
+              </label>
+              <label>
+                Decade
+                <select
+                  value={browseFilters.decade}
+                  onChange={(event) =>
+                    setBrowseFilters({
+                      ...browseFilters,
+                      decade: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">All decades</option>
+                  {browseOptions.decades.map((value) => (
+                    <option key={value} value={value}>
+                      {value}s
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  setBrowseFilters({
+                    developer: '',
+                    type: '',
+                    format: '',
+                    status: '',
+                    decade: '',
+                  })
+                }
+              >
+                Clear filters
+              </button>
+            </div>
+            <div className="browser-results">
+              {browseProducts.length ? (
+                browseProducts.map((product) => (
+                  <a
+                    key={`browse-${product.developerSlug}-${product.slug}`}
+                    href={`/plugin/${product.developerSlug}/${product.slug}`}
+                  >
+                    <span>{product.year}</span>
+                    <b>{product.name}</b>
+                    <span>{product.developer}</span>
                     <small>
-                      {catalogStatus === 'ready'
-                        ? `${category?.count ?? 0} ${(category?.count ?? 0) === 1 ? 'entry' : 'entries'}`
-                        : '—'}
+                      {product.productType} · {product.formats}
                     </small>
                     <ArrowRight size={15} />
                   </a>
-                );
-              })}
+                ))
+              ) : (
+                <p className="empty-state">
+                  No entries match those filters yet.
+                </p>
+              )}
             </div>
-          ))}
-        </div>
-        <div className="archive-browser" aria-label="Filter archive entries">
-          <div className="browser-heading">
-            <div>
-              <p className="eyebrow">Full catalog</p>
-              <h3>Find a specific release</h3>
-            </div>
-            <span>{browseProducts.length} matching entries</span>
           </div>
-          <div className="browser-filters">
-            <label>Developer<select value={browseFilters.developer} onChange={(event) => setBrowseFilters({ ...browseFilters, developer: event.target.value })}><option value="">All developers</option>{browseOptions.developers.map((value) => <option key={value}>{value}</option>)}</select></label>
-            <label>Type<select value={browseFilters.type} onChange={(event) => setBrowseFilters({ ...browseFilters, type: event.target.value })}><option value="">All types</option>{browseOptions.types.map((value) => <option key={value}>{value}</option>)}</select></label>
-            <label>Format<select value={browseFilters.format} onChange={(event) => setBrowseFilters({ ...browseFilters, format: event.target.value })}><option value="">All formats</option>{browseOptions.formats.map((value) => <option key={value}>{value}</option>)}</select></label>
-            <label>Status<select value={browseFilters.status} onChange={(event) => setBrowseFilters({ ...browseFilters, status: event.target.value })}><option value="">All statuses</option><option value="Active">Current</option><option value="Discontinued">Archived</option></select></label>
-            <label>Decade<select value={browseFilters.decade} onChange={(event) => setBrowseFilters({ ...browseFilters, decade: event.target.value })}><option value="">All decades</option>{browseOptions.decades.map((value) => <option key={value} value={value}>{value}s</option>)}</select></label>
-            <button type="button" onClick={() => setBrowseFilters({ developer: '', type: '', format: '', status: '', decade: '' })}>Clear filters</button>
-          </div>
-          <div className="browser-results">
-            {browseProducts.length ? browseProducts.map((product) => (
-              <a key={`browse-${product.developerSlug}-${product.slug}`} href={`/plugin/${product.developerSlug}/${product.slug}`}>
-                <span>{product.year}</span><b>{product.name}</b><span>{product.developer}</span><small>{product.productType} · {product.formats}</small><ArrowRight size={15}/>
-              </a>
-            )) : <p className="empty-state">No entries match those filters yet.</p>}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="content-section split-section">
-        <div className="vintage-panel">
-          <div>
-            <p className="eyebrow">History is not obsolete</p>
-            <h2>
-              Discontinued,
-              <br />
-              <em>not forgotten.</em>
-            </h2>
-            <p>
-              Browse software that left the market but remains part of the
-              musical record.
-            </p>
-            <a href="/status/discontinued" className="dark-link">
-              Explore the archive <ArrowRight size={16} />
-            </a>
-          </div>
-          <div className="decade-list">
-            <a href="/decade/1980s">
-              <b>1980s</b>
-              <span>Foundations</span>
-            </a>
-            <a href="/decade/1990s">
-              <b>1990s</b>
-              <span>The plugin era</span>
-            </a>
-            <a href="/decade/2000s">
-              <b>2000s</b>
-              <span>Virtual analog</span>
-            </a>
-            <a href="/decade/2010s">
-              <b>2010s</b>
-              <span>New standards</span>
-            </a>
-          </div>
-        </div>
-        <aside className="news-panel">
-          <div className="section-mini-title">
-            <Sparkles size={16} /> Recent archive activity
-          </div>
-          {recentProducts.slice(0, 2).map((product) => (
-            <article key={`activity-${product.developerSlug}-${product.slug}`}>
-              <time dateTime={product.updatedAt}>
-                {archiveDate(product.updatedAt)}
-              </time>
-              <h3>{product.name} archive record added or revised</h3>
-              <a href={`/plugin/${product.developerSlug}/${product.slug}`}>
-                Read entry <ArrowRight size={14} />
+        <section className="content-section split-section">
+          <div className="vintage-panel">
+            <div>
+              <p className="eyebrow">History is not obsolete</p>
+              <h2>
+                Discontinued,
+                <br />
+                <em>not forgotten.</em>
+              </h2>
+              <p>
+                Browse software that left the market but remains part of the
+                musical record.
+              </p>
+              <a href="/status/discontinued" className="dark-link">
+                Explore the archive <ArrowRight size={16} />
               </a>
-            </article>
-          ))}
-          {!recentProducts.length && (
-            <p className="activity-empty">Recent activity is loading.</p>
-          )}
-          <a className="all-news" href="#recent">
-            See recent records <ArrowRight size={15} />
+            </div>
+            <div className="decade-list">
+              <a href="/decade/1980s">
+                <b>1980s</b>
+                <span>Foundations</span>
+              </a>
+              <a href="/decade/1990s">
+                <b>1990s</b>
+                <span>The plugin era</span>
+              </a>
+              <a href="/decade/2000s">
+                <b>2000s</b>
+                <span>Virtual analog</span>
+              </a>
+              <a href="/decade/2010s">
+                <b>2010s</b>
+                <span>New standards</span>
+              </a>
+            </div>
+          </div>
+          <aside className="news-panel">
+            <div className="section-mini-title">
+              <Sparkles size={16} /> Recent archive activity
+            </div>
+            {recentProducts.slice(0, 2).map((product) => (
+              <article
+                key={`activity-${product.developerSlug}-${product.slug}`}
+              >
+                <time dateTime={product.updatedAt}>
+                  {archiveDate(product.updatedAt)}
+                </time>
+                <h3>{product.name} archive record added or revised</h3>
+                <a href={`/plugin/${product.developerSlug}/${product.slug}`}>
+                  Read entry <ArrowRight size={14} />
+                </a>
+              </article>
+            ))}
+            {!recentProducts.length && (
+              <p className="activity-empty">Recent activity is loading.</p>
+            )}
+            <a className="all-news" href="#recent">
+              See recent records <ArrowRight size={15} />
+            </a>
+          </aside>
+        </section>
+        <section className="contribute-banner" id="contribute">
+          <div>
+            <Bookmark size={22} />
+            <p className="eyebrow">Keep the record accurate</p>
+            <h2>
+              Know a release date, format,
+              <br />
+              or missing source?
+            </h2>
+          </div>
+          <div>
+            <p>
+              audioplugin.io is built one well-sourced correction at a time.
+            </p>
+            <a href="/submit" className="button-light">
+              Submit a plugin <ArrowRight size={16} />
+            </a>
+          </div>
+        </section>
+        <footer id="about">
+          <a className="wordmark" href="/">
+            <span className="mark">A</span>
+            <span>audioplugin.io</span>
+            <small>archive</small>
           </a>
-        </aside>
-      </section>
-      <section className="contribute-banner" id="contribute">
-        <div>
-          <Bookmark size={22} />
-          <p className="eyebrow">Keep the record accurate</p>
-          <h2>
-            Know a release date, format,
-            <br />
-            or missing source?
-          </h2>
-        </div>
-        <div>
-          <p>audioplugin.io is built one well-sourced correction at a time.</p>
-          <a href="/submit" className="button-light">
-            Submit a plugin <ArrowRight size={16} />
-          </a>
-        </div>
-      </section>
-      <footer id="about">
-        <a className="wordmark" href="/">
-          <span className="mark">A</span>
-          <span>audioplugin.io</span>
-          <small>archive</small>
-        </a>
-        <p>A community-driven encyclopedia for audio software history.</p>
-        <div>
-          <a href="#about">About</a>
-          <a href="/editorial-guidelines">Editorial guidelines</a>
-          <a href="/sources-policy">Sources policy</a>
-          <a href="/privacy">Privacy</a>
-        </div>
-      </footer>
+          <p>A community-driven encyclopedia for audio software history.</p>
+          <div>
+            <a href="#about">About</a>
+            <a href="/editorial-guidelines">Editorial guidelines</a>
+            <a href="/sources-policy">Sources policy</a>
+            <a href="/privacy">Privacy</a>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 }
