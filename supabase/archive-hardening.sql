@@ -172,7 +172,7 @@ begin
     review_note = nullif(btrim(p_note),''), reviewed_by = auth.uid(), reviewed_at = now() where id = p_id;
 end;
 $$;
-revoke all on function public.review_archive_submission(uuid,text,text,text,text) from public;
+revoke all on function public.review_archive_submission(uuid,text,text,text,text) from public, anon;
 grant execute on function public.review_archive_submission(uuid,text,text,text,text) to authenticated;
 
 create or replace function public.review_archive_correction(p_id uuid, p_decision text, p_note text)
@@ -189,7 +189,7 @@ begin
     review_note = btrim(p_note), reviewed_by = auth.uid(), reviewed_at = now() where id = p_id;
 end;
 $$;
-revoke all on function public.review_archive_correction(uuid,text,text) from public;
+revoke all on function public.review_archive_correction(uuid,text,text) from public, anon;
 grant execute on function public.review_archive_correction(uuid,text,text) to authenticated;
 
 -- Existing signed-in paths may only create pending, unreviewed suggestions.

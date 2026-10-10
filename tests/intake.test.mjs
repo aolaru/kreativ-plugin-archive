@@ -66,6 +66,8 @@ test('database intake and review enforce moderation, privacy, limits, and atomic
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
       grant usage on schema public,auth to anon,authenticated;
       grant execute on function auth.uid() to anon,authenticated;`);
+    // Supabase grants functions to API roles by default, not only PUBLIC.
+    await db.exec('alter default privileges in schema public grant execute on functions to anon,authenticated;');
     for (const file of ['schema.sql', 'admin.sql', 'submissions.sql'])
       await db.exec(
         await readFile(new URL(`../supabase/${file}`, import.meta.url), 'utf8'),
@@ -80,6 +82,11 @@ test('database intake and review enforce moderation, privacy, limits, and atomic
     );
     await db.exec(migration);
     await db.exec(migration); // Migration must be safe to re-run.
+    const { rows: [permissions] } = await db.query(`select
+      has_function_privilege('anon','public.submit_archive_intake(text,jsonb)','execute') as intake,
+      has_function_privilege('anon','public.review_archive_submission(uuid,text,text,text,text)','execute') as plugin_review,
+      has_function_privilege('anon','public.review_archive_correction(uuid,text,text)','execute') as correction_review`);
+    assert.deepEqual(permissions, { intake: true, plugin_review: false, correction_review: false });
     const admin = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const user = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
     await db.query('insert into auth.users(id,email) values ($1,$2),($3,$4)', [
