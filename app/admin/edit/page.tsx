@@ -44,7 +44,7 @@ export default function EditArchivePage() {
 
   async function loadCatalog(accessToken: string) {
     const response = await fetch('/api/admin/catalog', { headers: { Authorization: `Bearer ${accessToken}` } });
-    const data = await response.json();
+    const data = await response.json() as { error?: string; products: Product[] };
     if (!response.ok) throw new Error(data.error ?? 'Unable to load archive records.');
     setProducts(data.products ?? []);
   }
@@ -54,7 +54,7 @@ export default function EditArchivePage() {
     setLoading(true); setNotice(null);
     try {
       const response = await fetch(`/api/admin/products/${id}`, { headers: { Authorization: `Bearer ${accessToken}` } });
-      const data = await response.json();
+      const data = await response.json() as { error?: string; product: ProductDetail };
       if (!response.ok) throw new Error(data.error ?? 'Unable to load this record.');
       const product = data.product as ProductDetail;
       setDetail(product);
@@ -67,6 +67,8 @@ export default function EditArchivePage() {
     const stored = window.localStorage.getItem('pluginpedia_admin_token');
     if (!stored) return;
     setToken(stored);
+    const requested = new URLSearchParams(window.location.search).get('product');
+    if (requested) { setSelectedId(requested); loadProduct(stored, requested); }
     loadCatalog(stored).catch((error) => setNotice({ tone: 'error', message: error.message }));
   }, []);
 
@@ -76,7 +78,7 @@ export default function EditArchivePage() {
     setLoading(true); setNotice(null);
     try {
       const response = await fetch(`/api/admin/products/${selectedId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(form) });
-      const data = await response.json();
+      const data = await response.json() as { error?: string; message: string };
       if (!response.ok) throw new Error(data.error ?? 'Unable to update the record.');
       setNotice({ tone: 'success', message: 'Archive record updated.' });
       await Promise.all([loadCatalog(token), loadProduct(token, selectedId)]);

@@ -4,15 +4,15 @@ import {
   Check,
   ExternalLink,
   Flag,
-  Heart,
-  MessageCircle,
   Music2,
   Pencil,
-  Share2,
-  ThumbsUp,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getProduct } from '@/lib/archive';
+import { notFound } from 'next/navigation';
+import { CorrectionForm } from '@/app/components/correction-form';
+import { ShareButton } from '@/app/components/share-button';
+import { safeJsonLd } from '@/lib/input';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +27,7 @@ export async function generateMetadata({
     params['developer-slug'],
     params['product-slug'],
   );
-  if (!record) return { title: 'Entry not found', robots: { index: false } };
+  if (!record) notFound();
   const developer = record.developers?.name ?? 'Unknown developer';
   return {
     title: `${record.name} by ${developer}`,
@@ -49,26 +49,7 @@ export default async function ProductPage({
     params['developer-slug'],
     params['product-slug'],
   );
-  if (!record)
-    return (
-      <main className="browse-page">
-        <header className="record-header">
-          <a className="wordmark" href="/">
-            <span className="mark">A</span>
-            <span>audioplugin.io</span>
-            <small>archive</small>
-          </a>
-        </header>
-        <section className="browse-hero">
-          <p className="eyebrow">Archive record</p>
-          <h1>Entry not found</h1>
-          <p>This product has not been added to the archive yet.</p>
-          <a className="entry-link" href="/">
-            Return to the archive <ArrowRight size={15} />
-          </a>
-        </section>
-      </main>
-    );
+  if (!record) notFound();
   const developer = record.developers;
   const versions = [...(record.product_versions ?? [])].sort((a, b) =>
     (b.release_date ?? '').localeCompare(a.release_date ?? ''),
@@ -98,9 +79,8 @@ export default async function ProductPage({
     name: record.name,
     applicationCategory: record.product_type ?? 'Audio software',
     url: `${siteUrl}/plugin/${params['developer-slug']}/${params['product-slug']}`,
-    creator: developer?.name ? { '@type': 'Organization', name: developer.name } : undefined,
-    datePublished: record.initial_release_year
-      ? `${record.initial_release_year}-01-01`
+    creator: developer?.name
+      ? { '@type': 'Organization', name: developer.name }
       : undefined,
     description: record.short_description ?? record.overview ?? undefined,
   };
@@ -108,7 +88,7 @@ export default async function ProductPage({
     <main className="record-page">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareSchema) }}
       />
       <header className="record-header">
         <a className="wordmark" href="/">
@@ -184,7 +164,8 @@ export default async function ProductPage({
                 <small>{developer?.name} · archive record</small>
               </div>
               <p>
-                Screenshot not yet sourced · <a href="#suggest">contribute one</a>
+                Screenshot not yet sourced ·{' '}
+                <a href="#suggest">contribute one</a>
               </p>
             </>
           )}
@@ -207,21 +188,8 @@ export default async function ProductPage({
             {record.short_description ??
               'A documented audio software product in the audioplugin.io archive.'}
           </p>
-          <div className="signal-row">
-            <button>
-              <ThumbsUp size={16} /> I used this <b>0</b>
-            </button>
-            <button>
-              <Check size={16} /> I still use this <b>0</b>
-            </button>
-            <button>
-              <Heart size={16} /> Love it <b>0</b>
-            </button>
-          </div>
           <div className="record-actions">
-            <button>
-              <Share2 size={15} /> Share
-            </button>
+            <ShareButton title={`${record.name} | audioplugin.io`} />
             <a href="#sources">
               <Flag size={15} /> Sources
             </a>
@@ -233,8 +201,6 @@ export default async function ProductPage({
         <a href="#versions">Versions</a>
         <a href="#specifications">Specifications</a>
         <a href="#audio">Audio</a>
-        <a href="#compatibility">Compatibility</a>
-        <a href="#comments">Comments</a>
         <a href="#sources">Sources</a>
       </nav>
       <div className="record-body">
@@ -322,54 +288,37 @@ export default async function ProductPage({
             <div className="section-label">04 / Audio</div>
             <div>
               <h2>Audio demos</h2>
-              <div className="empty-state">
-                <Music2 size={22} />
-                <div>
-                  <b>No audio demos have been added yet.</b>
-                  <p>
-                    External official and community demos can be linked here
-                    without mirroring copyrighted audio.
-                  </p>
+              {record.audio_demos?.length ? (
+                <ul className="source-list">
+                  {record.audio_demos.map((demo) => (
+                    <li key={demo.id}>
+                      <a
+                        href={demo.url ?? demo.hosted_audio_url ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {demo.title} <ExternalLink size={12} />
+                      </a>
+                      {demo.description && <p>{demo.description}</p>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty-state">
+                  <Music2 size={22} />
+                  <div>
+                    <b>No audio demos have been added yet.</b>
+                    <p>
+                      External official and community demos can be linked here
+                      without mirroring copyrighted audio.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </section>
-          <section id="compatibility" className="record-section">
-            <div className="section-label">05 / Compatibility</div>
-            <div>
-              <h2>Compatibility reports</h2>
-              <div className="empty-state">
-                <Check size={22} />
-                <div>
-                  <b>No compatibility reports yet.</b>
-                  <p>
-                    Help document how historical releases work on current and
-                    period-appropriate systems.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section id="comments" className="record-section">
-            <div className="section-label">06 / Community</div>
-            <div>
-              <h2>
-                Comments <span>0</span>
-              </h2>
-              <div className="empty-state">
-                <MessageCircle size={22} />
-                <div>
-                  <b>No comments have been approved yet.</b>
-                  <p>
-                    Community discussion will appear here when sign-in is
-                    enabled.
-                  </p>
-                </div>
-              </div>
+              )}
             </div>
           </section>
           <section id="sources" className="record-section">
-            <div className="section-label">07 / References</div>
+            <div className="section-label">05 / References</div>
             <div>
               <h2>
                 Sources <span>{sources.length} documented</span>
@@ -408,6 +357,7 @@ export default async function ProductPage({
               )}
             </div>
           </section>
+          <CorrectionForm productId={record.id} name={record.name} />
         </article>
         <aside className="record-sidebar">
           <div>

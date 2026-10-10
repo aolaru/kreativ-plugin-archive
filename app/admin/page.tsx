@@ -73,7 +73,7 @@ export default function AdminPage() {
     const response = await fetch("/api/admin/catalog", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    const data = await response.json();
+    const data = await response.json() as { error?: string; developers: Developer[]; products: Product[] };
     if (!response.ok)
       throw new Error(data.error ?? "Unable to load editor data.");
     setDevelopers(data.developers ?? []);
@@ -101,7 +101,7 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, email, password }),
       });
-      const data = await response.json();
+      const data = await response.json() as { error?: string; confirmationRequired?: boolean; accessToken: string };
       if (!response.ok) throw new Error(data.error ?? "Unable to continue.");
       if (data.confirmationRequired) {
         setNotice({
@@ -138,7 +138,7 @@ export default function AdminPage() {
         },
         body: JSON.stringify({ kind, ...payload }),
       });
-      const data = await response.json();
+      const data = await response.json() as { error?: string };
       if (!response.ok)
         throw new Error(data.error ?? "Unable to save the record.");
       setNotice({

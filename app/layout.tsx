@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   },
   description: 'A community-maintained historical archive of audio plugins, virtual instruments, effects, and music software.',
   applicationName: 'audioplugin.io',
-  alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   icons: { icon: '/favicon.svg' },
 };

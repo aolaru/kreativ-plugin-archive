@@ -14,7 +14,7 @@ export default function SubmitPage() {
     event.preventDefault(); setBusy(true); setStatus(null);
     try {
       const response = await fetch('/api/submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-      const data = await response.json();
+      const data = await response.json() as { error?: string; message: string };
       if (!response.ok) throw new Error(data.error ?? 'Unable to send your submission.');
       setStatus({ type: 'success', message: data.message }); setForm(blank);
     } catch (error) { setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to send your submission.' }); } finally { setBusy(false); }

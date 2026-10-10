@@ -2372,6 +2372,28 @@ footer a {
   position: absolute;
   left: -9999px;
 }
+
+/* Sourced corrections and safe review controls. */
+.correction-section { scroll-margin-top: 24px; margin: 40px 0; padding: 28px; background: #eef1e7; border: 1px solid var(--line); }
+.correction-section h2 { font: 400 28px var(--font-libre); line-height: 1.3; }
+.correction-section > p { line-height: 1.7; }
+.correction-section .submission-form { display: grid; gap: 18px; }
+.correction-section label { display: grid; gap: 8px; font-size: 14px; }
+.correction-section input:not(.bot-trap), .correction-section textarea { width: 100%; padding: 12px; border: 1px solid #aab8ad; background: #fff; font: inherit; box-sizing: border-box; }
+.correction-section textarea { resize: vertical; min-height: 70px; }
+.correction-privacy { font-size: 13px; line-height: 1.6; }
+.correction-privacy a { text-decoration: underline; }
+.developer-page > .correction-section { max-width: 1000px; margin: 40px auto; }
+.share-control { flex-wrap: wrap; }
+.share-control button { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.share-control input { width: 100%; min-width: 180px; padding: 8px; }
+.duplicate-warning { padding: 20px; margin: 20px 0; background: #fff5e9; border: 1px solid #d0a67e; overflow-x: auto; }
+.duplicate-warning h3 { font-size: 16px; }
+.duplicate-warning table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.duplicate-warning caption { text-align: left; padding-bottom: 10px; }
+.duplicate-warning th, .duplicate-warning td { border-bottom: 1px solid #dfcdb8; padding: 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.queue-actions button:disabled { cursor: not-allowed; opacity: .55; }
+@media (max-width: 600px) { .correction-section { padding: 18px; } .developer-page > .correction-section { margin: 25px 5.3vw; } .duplicate-warning { padding: 12px; } .duplicate-warning table { min-width: 420px; } }
 .submission-status {
   display: flex;
   align-items: center;

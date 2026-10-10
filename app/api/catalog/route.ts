@@ -1,11 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 
-export async function GET() {
+async function loadCatalog() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
-    return Response.json({ products: [] });
+    return Response.json(
+      { error: 'The archive is temporarily unavailable.' },
+      { status: 503 },
+    );
   }
 
   const supabase = createClient(url, key, {
@@ -37,8 +40,19 @@ export async function GET() {
       .maybeSingle(),
   ]);
 
-  if (productsResult.error) {
-    return Response.json({ products: [] }, { status: 503 });
+  if (
+    [
+      productsResult,
+      productCountResult,
+      developerCountResult,
+      contributorCountResult,
+      firstReleaseResult,
+    ].some((result) => result.error)
+  ) {
+    return Response.json(
+      { error: 'The archive is temporarily unavailable.' },
+      { status: 503 },
+    );
   }
 
   const categorySlugs = [
@@ -52,17 +66,22 @@ export async function GET() {
     'audio-editor',
     'plugin-host',
   ];
-  const { data: categoryRows } = await supabase
+  const { data: categoryRows, error: categoryError } = await supabase
     .from('categories')
     .select('id, slug, name, group_name')
     .in('slug', categorySlugs);
   const categoryIds = categoryRows?.map((category) => category.id) ?? [];
-  const { data: categoryJoins } = categoryIds.length
+  const { data: categoryJoins, error: joinsError } = categoryIds.length
     ? await supabase
         .from('product_categories')
         .select('category_id')
         .in('category_id', categoryIds)
-    : { data: [] as Array<{ category_id: string }> };
+    : { data: [] as Array<{ category_id: string }>, error: null };
+  if (categoryError || joinsError)
+    return Response.json(
+      { error: 'The archive is temporarily unavailable.' },
+      { status: 503 },
+    );
   const categoryCounts = (categoryJoins ?? []).reduce<Record<string, number>>(
     (counts, join) => {
       counts[join.category_id] = (counts[join.category_id] ?? 0) + 1;
@@ -95,4 +114,15 @@ export async function GET() {
     },
     categories,
   });
+}
+
+export async function GET() {
+  try {
+    return await loadCatalog();
+  } catch {
+    return Response.json(
+      { error: 'The archive is temporarily unavailable. Please retry.' },
+      { status: 503 },
+    );
+  }
 }

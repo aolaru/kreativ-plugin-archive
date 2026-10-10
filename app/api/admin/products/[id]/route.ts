@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { InputError, readEditorInput } from '@/lib/input';
 
 const text = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
@@ -24,14 +25,20 @@ export async function GET(
   { params }: { params: { id: string } },
 ) {
   const auth = await requireAdmin(request);
-  if (!auth.supabase) return Response.json({ error: auth.error }, { status: 401 });
+  if (!auth.supabase)
+    return Response.json({ error: auth.error }, { status: 401 });
   const { data, error } = await auth.supabase
     .from('products')
-    .select('*, developers(id, name, slug), product_versions(*), screenshots(*), product_sources(sources(id, title, url, publisher, publication_date, source_type))')
+    .select(
+      '*, developers(id, name, slug), product_versions(*), screenshots(*), product_sources(sources(id, title, url, publisher, publication_date, source_type))',
+    )
     .eq('id', params.id)
     .maybeSingle();
   if (error || !data)
-    return Response.json({ error: 'This archive record could not be found.' }, { status: 404 });
+    return Response.json(
+      { error: 'This archive record could not be found.' },
+      { status: 404 },
+    );
   return Response.json({ product: data });
 }
 
@@ -40,15 +47,35 @@ export async function PATCH(
   { params }: { params: { id: string } },
 ) {
   const auth = await requireAdmin(request);
-  if (!auth.supabase) return Response.json({ error: auth.error }, { status: 401 });
-  const body = await request.json().catch(() => null);
-  if (!body) return Response.json({ error: 'No changes were supplied.' }, { status: 400 });
+  if (!auth.supabase)
+    return Response.json({ error: auth.error }, { status: 401 });
+  let body;
+  try {
+    body = await readEditorInput(request);
+  } catch (error) {
+    return Response.json(
+      {
+        error:
+          error instanceof InputError
+            ? error.message
+            : 'Invalid record changes.',
+      },
+      { status: 400 },
+    );
+  }
 
   const status = body.status === 'discontinued' ? 'discontinued' : 'active';
   const initialReleaseYear = year(body.initialReleaseYear);
   const discontinuedYear = year(body.discontinuedYear);
-  if (initialReleaseYear && discontinuedYear && discontinuedYear < initialReleaseYear)
-    return Response.json({ error: 'The discontinued year cannot precede the initial release.' }, { status: 400 });
+  if (
+    initialReleaseYear &&
+    discontinuedYear &&
+    discontinuedYear < initialReleaseYear
+  )
+    return Response.json(
+      { error: 'The discontinued year cannot precede the initial release.' },
+      { status: 400 },
+    );
 
   const { error: updateError } = await auth.supabase
     .from('products')
@@ -63,7 +90,8 @@ export async function PATCH(
       updated_at: new Date().toISOString(),
     })
     .eq('id', params.id);
-  if (updateError) return Response.json({ error: updateError.message }, { status: 400 });
+  if (updateError)
+    return Response.json({ error: updateError.message }, { status: 400 });
 
   const versionNumber = text(body.versionNumber);
   if (versionNumber) {
@@ -76,7 +104,13 @@ export async function PATCH(
       },
       { onConflict: 'product_id,version_number' },
     );
-    if (error) return Response.json({ error: `Record updated, but version could not be saved: ${error.message}` }, { status: 400 });
+    if (error)
+      return Response.json(
+        {
+          error: `Record updated, but version could not be saved: ${error.message}`,
+        },
+        { status: 400 },
+      );
   }
 
   const screenshotUrl = text(body.screenshotUrl);
@@ -95,15 +129,22 @@ export async function PATCH(
         source_url: text(body.screenshotSourceUrl),
         attribution: text(body.screenshotAttribution),
       });
-      if (error) return Response.json({ error: `Record updated, but screenshot could not be saved: ${error.message}` }, { status: 400 });
+      if (error)
+        return Response.json(
+          {
+            error: `Record updated, but screenshot could not be saved: ${error.message}`,
+          },
+          { status: 400 },
+        );
     }
   }
 
   const sourceUrl = text(body.sourceUrl);
   if (sourceUrl) {
-    const sourceType = sourceTypes.has(body.sourceType)
-      ? body.sourceType
-      : 'other';
+    const sourceType =
+      typeof body.sourceType === 'string' && sourceTypes.has(body.sourceType)
+        ? body.sourceType
+        : 'other';
     const { data: source, error: sourceError } = await auth.supabase
       .from('sources')
       .upsert(
@@ -119,11 +160,24 @@ export async function PATCH(
       .select('id')
       .single();
     if (sourceError || !source)
-      return Response.json({ error: sourceError?.message ?? 'Record updated, but the source could not be saved.' }, { status: 400 });
+      return Response.json(
+        {
+          error:
+            sourceError?.message ??
+            'Record updated, but the source could not be saved.',
+        },
+        { status: 400 },
+      );
     const { error: linkError } = await auth.supabase
       .from('product_sources')
       .upsert({ product_id: params.id, source_id: source.id });
-    if (linkError) return Response.json({ error: `Record updated, but source could not be linked: ${linkError.message}` }, { status: 400 });
+    if (linkError)
+      return Response.json(
+        {
+          error: `Record updated, but source could not be linked: ${linkError.message}`,
+        },
+        { status: 400 },
+      );
   }
 
   return Response.json({ message: 'Archive record updated.' });

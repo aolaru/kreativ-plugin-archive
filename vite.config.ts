@@ -34,7 +34,7 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command }) => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= 'false';
@@ -54,7 +54,21 @@ export default defineConfig(async () => {
       sites(),
       cloudflare({
         viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
-        config: localBindingConfig,
+        config: {
+          ...localBindingConfig,
+          // Local Workers do not inherit the parent Node process environment.
+          // Pass only the configured Supabase bindings during dev; production
+          // values remain managed by Sites, not embedded in the build.
+          ...(command === 'serve'
+            ? {
+                vars: Object.fromEntries(
+                  ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
+                    .filter((key) => process.env[key])
+                    .map((key) => [key, process.env[key]!]),
+                ),
+              }
+            : {}),
+        },
       }),
     ],
   };
