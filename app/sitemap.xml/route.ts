@@ -24,6 +24,8 @@ export async function GET() {
     ]);
     const paths = [
       '',
+      '/browse',
+      '/developers',
       '/submit',
       '/status/discontinued',
       '/editorial-guidelines',

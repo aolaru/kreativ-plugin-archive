@@ -11,6 +11,8 @@ import type { Metadata } from 'next';
 import { getProduct } from '@/lib/archive';
 import { notFound } from 'next/navigation';
 import { CorrectionForm } from '@/app/components/correction-form';
+import { ScreenshotGallery } from '@/app/components/screenshot-gallery';
+import { RecordSections } from '@/app/components/record-sections';
 import { ShareButton } from '@/app/components/share-button';
 import { safeJsonLd } from '@/lib/input';
 
@@ -90,21 +92,7 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareSchema) }}
       />
-      <header className="record-header">
-        <a className="wordmark" href="/">
-          <span className="mark">A</span>
-          <span>audioplugin.io</span>
-          <small>archive</small>
-        </a>
-        <nav>
-          <a href="/">Archive</a>
-          <a href={`/developer/${developer?.slug}`}>Developers</a>
-          <a href="/status/discontinued">Discontinued</a>
-        </nav>
-        <a className="record-contribute" href="#suggest">
-          <Pencil size={14} /> Suggest an edit
-        </a>
-      </header>
+
       <div className="record-breadcrumb">
         <a href="/">Archive</a>
         <ArrowRight size={13} />
@@ -115,29 +103,10 @@ export default async function ProductPage({
       <section className="record-hero">
         <div className="record-visual">
           {primaryScreenshot ? (
-            <figure className="record-screenshot">
-              <img
-                src={primaryScreenshot.image_url}
-                alt={primaryScreenshot.caption ?? `${record.name} interface`}
-              />
-              <figcaption>
-                <span>
-                  {primaryScreenshot.caption ?? `${record.name} interface`}
-                  {primaryScreenshot.attribution
-                    ? ` · ${primaryScreenshot.attribution}`
-                    : ''}
-                </span>
-                {primaryScreenshot.source_url && (
-                  <a
-                    href={primaryScreenshot.source_url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Source <ExternalLink size={12} />
-                  </a>
-                )}
-              </figcaption>
-            </figure>
+            <ScreenshotGallery
+              screenshots={record.screenshots ?? []}
+              name={record.name}
+            />
           ) : (
             <>
               <div className="plugin-panel">
@@ -190,19 +159,16 @@ export default async function ProductPage({
           </p>
           <div className="record-actions">
             <ShareButton title={`${record.name} | audioplugin.io`} />
+            <a href="#suggest">
+              <Pencil size={15} /> Suggest an edit
+            </a>
             <a href="#sources">
               <Flag size={15} /> Sources
             </a>
           </div>
         </div>
       </section>
-      <nav className="record-tabs" aria-label="Entry sections">
-        <a href="#overview">Overview</a>
-        <a href="#versions">Versions</a>
-        <a href="#specifications">Specifications</a>
-        <a href="#audio">Audio</a>
-        <a href="#sources">Sources</a>
-      </nav>
+      <RecordSections hasAudio={!!record.audio_demos?.length} />
       <div className="record-body">
         <article>
           <section id="overview" className="record-section">
@@ -284,39 +250,46 @@ export default async function ProductPage({
               </dl>
             </div>
           </section>
-          <section id="audio" className="record-section">
-            <div className="section-label">04 / Audio</div>
-            <div>
-              <h2>Audio demos</h2>
-              {record.audio_demos?.length ? (
-                <ul className="source-list">
-                  {record.audio_demos.map((demo) => (
-                    <li key={demo.id}>
-                      <a
-                        href={demo.url ?? demo.hosted_audio_url ?? undefined}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {demo.title} <ExternalLink size={12} />
-                      </a>
-                      {demo.description && <p>{demo.description}</p>}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="empty-state">
-                  <Music2 size={22} />
-                  <div>
-                    <b>No audio demos have been added yet.</b>
-                    <p>
-                      External official and community demos can be linked here
-                      without mirroring copyrighted audio.
-                    </p>
+          {record.audio_demos?.length ? (
+            <section id="audio" className="record-section">
+              <div className="section-label">04 / Audio</div>
+              <div>
+                <h2>Audio demos</h2>
+                {record.audio_demos?.length ? (
+                  <ul className="source-list">
+                    {record.audio_demos.map((demo) => (
+                      <li key={demo.id}>
+                        <a
+                          href={demo.url ?? demo.hosted_audio_url ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {demo.title} <ExternalLink size={12} />
+                        </a>
+                        {demo.description && <p>{demo.description}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="empty-state">
+                    <Music2 size={22} />
+                    <div>
+                      <b>No audio demos have been added yet.</b>
+                      <p>
+                        External official and community demos can be linked here
+                        without mirroring copyrighted audio.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </section>
+                )}
+              </div>
+            </section>
+          ) : (
+            <p className="compact-contribution-prompt">
+              <Music2 size={17} /> No audio demo documented.{' '}
+              <a href="#suggest">Suggest a sourced demo →</a>
+            </p>
+          )}
           <section id="sources" className="record-section">
             <div className="section-label">05 / References</div>
             <div>

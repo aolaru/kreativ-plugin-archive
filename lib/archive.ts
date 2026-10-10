@@ -125,7 +125,7 @@ export async function getProducts(
     if (!ids.length) return [] as ArchiveProduct[];
     const { data, error } = await supabase
       .from('products')
-      .select('*, developers(name, slug)')
+      .select('*, developers(name, slug), product_formats(formats(code, name))')
       .in('id', ids)
       .order('initial_release_year', { ascending: false });
     checkError(error);
@@ -133,7 +133,7 @@ export async function getProducts(
   }
   let query = supabase
     .from('products')
-    .select('*, developers(name, slug)')
+    .select('*, developers(name, slug), product_formats(formats(code, name))')
     .order('initial_release_year', { ascending: false });
   if (filters.status) query = query.eq('status', filters.status);
   if (filters.year) query = query.eq('initial_release_year', filters.year);
@@ -161,6 +161,15 @@ export async function getCategories() {
   const { data, error } = await supabase
     .from('categories')
     .select('*, product_categories(product_id)')
+    .order('name');
+  checkError(error);
+  return data ?? [];
+}
+
+export async function getDevelopers() {
+  const { data, error } = await database()
+    .from('developers')
+    .select('id, name, slug, country, products(id)')
     .order('name');
   checkError(error);
   return data ?? [];

@@ -11,18 +11,6 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <main className="policy-page">
-      <header className="record-header">
-        <a className="wordmark" href="/">
-          <span className="mark">A</span>
-          <span>audioplugin.io</span>
-          <small>archive</small>
-        </a>
-        <nav>
-          <a href="/">Archive</a>
-          <a href="/sources-policy">Sources policy</a>
-          <a href="/submit">Submit a plugin</a>
-        </nav>
-      </header>
       <section className="policy-hero">
         <p className="eyebrow">Plain-language privacy</p>
         <h1>

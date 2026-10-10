@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ArchiveSearch } from '@/app/components/archive-search';
 import { safeJsonLd } from '@/lib/input';
 import {
   ArrowRight,
@@ -165,7 +166,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
         <span
           className={`status ${product.status === 'Discontinued' ? 'discontinued' : ''}`}
         >
-          {product.status === 'Discontinued' ? 'Archived' : 'Current'}
+          {product.status === 'Discontinued' ? 'Discontinued' : 'Active'}
         </span>
       </div>
       <p className="product-spec">
@@ -177,18 +178,9 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 }
 
 export default function Home() {
-  const [query, setQuery] = useState('');
-  const [menuOpen, setMenuOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [stats, setStats] = useState<CatalogStats | null>(null);
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
-  const [browseFilters, setBrowseFilters] = useState({
-    developer: '',
-    type: '',
-    format: '',
-    status: '',
-    decade: '',
-  });
   const [catalogStatus, setCatalogStatus] = useState<
     'loading' | 'ready' | 'error'
   >('loading');
@@ -256,78 +248,11 @@ export default function Home() {
     return () => controller.abort();
   }, [retryAttempt]);
 
-  useEffect(() => {
-    const focusSearch = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        document.getElementById('archive-search')?.focus();
-      }
-    };
-    window.addEventListener('keydown', focusSearch);
-    return () => window.removeEventListener('keydown', focusSearch);
-  }, []);
-
   const featuredProduct =
     products.find((product) => product.slug === 'pro-53') ?? products[0];
   const recentProducts = products
     .filter((product) => product.slug !== featuredProduct?.slug)
     .slice(0, 4);
-  const results = useMemo(
-    () =>
-      products.filter((product) =>
-        `${product.name} ${product.developer} ${product.category}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-      ),
-    [query, products],
-  );
-  const browseProducts = useMemo(
-    () =>
-      products.filter((product) => {
-        const year = Number(product.year);
-        return (
-          (!browseFilters.developer ||
-            product.developer === browseFilters.developer) &&
-          (!browseFilters.type || product.productType === browseFilters.type) &&
-          (!browseFilters.format ||
-            product.formats.split(' · ').includes(browseFilters.format)) &&
-          (!browseFilters.status || product.status === browseFilters.status) &&
-          (!browseFilters.decade ||
-            (Number.isFinite(year) &&
-              year >= Number(browseFilters.decade) &&
-              year < Number(browseFilters.decade) + 10))
-        );
-      }),
-    [browseFilters, products],
-  );
-  const browseOptions = useMemo(
-    () => ({
-      developers: [
-        ...new Set(products.map((product) => product.developer)),
-      ].sort(),
-      types: [
-        ...new Set(products.map((product) => product.productType)),
-      ].sort(),
-      formats: [
-        ...new Set(
-          products.flatMap((product) =>
-            product.formats === 'Not documented'
-              ? []
-              : product.formats.split(' · '),
-          ),
-        ),
-      ].sort(),
-      decades: [
-        ...new Set(
-          products
-            .map((product) => Number(product.year))
-            .filter(Number.isFinite)
-            .map((year) => Math.floor(year / 10) * 10),
-        ),
-      ].sort((a, b) => a - b),
-    }),
-    [products],
-  );
   const number = new Intl.NumberFormat('en');
   const websiteSchema = {
     '@context': 'https://schema.org',
@@ -345,43 +270,7 @@ export default function Home() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteSchema) }}
         />
-        <header className="site-header">
-          <a className="wordmark" href="/">
-            <span className="mark">A</span>
-            <span>audioplugin.io</span>
-            <small>archive</small>
-          </a>
-          <nav
-            id="primary-navigation"
-            className={menuOpen ? 'mobile-nav open' : 'mobile-nav'}
-            aria-label="Primary navigation"
-          >
-            <a href="#browse">Browse</a>
-            <a href="#recent">Recent changes</a>
-            <a href="/status/discontinued">Discontinued</a>
-            <a href="#about">About</a>
-          </nav>
-          <div className="header-actions">
-            <a className="header-search" href="#archive-search">
-              <Search size={14} /> Search
-            </a>
-            <a className="contribute" href="/submit">
-              Submit a plugin
-            </a>
-            <a className="contribute" href="/admin">
-              Editor access
-            </a>
-            <button
-              className="menu-button"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Toggle navigation"
-              aria-controls="primary-navigation"
-              aria-expanded={menuOpen}
-            >
-              {menuOpen ? <X /> : <Menu />}
-            </button>
-          </div>
-        </header>
+
         <section className="masthead">
           <div className="mast-copy">
             <p className="eyebrow">A community-maintained historical archive</p>
@@ -396,23 +285,11 @@ export default function Home() {
             </p>
           </div>
           <div className="search-panel">
-            <label htmlFor="archive-search">Search the archive</label>
-            <div className="search-box">
-              <Search size={20} />
-              <input
-                id="archive-search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Try “Pro-53”, “reverb”, or a developer"
-                autoComplete="off"
-              />
-              <kbd>⌘ K</kbd>
-            </div>
-            <p>
-              {catalogStatus === 'error'
-                ? 'The live catalog is temporarily unavailable.'
-                : 'Search products, developers, and instrument types.'}
-            </p>
+            <ArchiveSearch entries={products} status={catalogStatus} />
+            <a className="browse-all-shortcut" href="/browse">
+              Browse all {stats ? number.format(stats.products) : ''} entries{' '}
+              <ArrowRight size={17} />
+            </a>
             {catalogStatus === 'error' && (
               <div role="alert">
                 <p>
@@ -425,36 +302,6 @@ export default function Home() {
                 >
                   Retry loading the catalog
                 </button>
-              </div>
-            )}
-            {query && (
-              <div className="search-results" aria-live="polite">
-                <span>
-                  {catalogStatus === 'ready' ? results.length : '—'} product
-                  {results.length === 1 ? '' : 's'} matching “{query}”
-                </span>
-                {results.length ? (
-                  results.slice(0, 8).map((product) => (
-                    <a
-                      key={`${product.developerSlug}-${product.slug}`}
-                      href={`/plugin/${product.developerSlug}/${product.slug}`}
-                    >
-                      <b>{product.name}</b>
-                      <small>
-                        {product.developer} · {product.year}
-                      </small>
-                      <ChevronRight size={15} />
-                    </a>
-                  ))
-                ) : (
-                  <p>
-                    {catalogStatus === 'loading'
-                      ? 'Loading the archive…'
-                      : catalogStatus === 'error'
-                        ? 'Search is unavailable until the catalog loads.'
-                        : 'No archive entries match that search yet.'}
-                  </p>
-                )}
               </div>
             )}
           </div>
@@ -586,7 +433,7 @@ export default function Home() {
               <p className="eyebrow">New & revised</p>
               <h2>Recently in the archive</h2>
             </div>
-            <a href="#browse" className="text-link">
+            <a href="/browse" className="text-link">
               Browse the collection <ArrowRight size={16} />
             </a>
           </div>
@@ -624,165 +471,54 @@ export default function Home() {
           </div>
           <div className="category-columns">
             {categoryGroups.map((group) => (
-              <div key={group.name}>
+              <div
+                key={group.name}
+                hidden={
+                  catalogStatus === 'ready' &&
+                  !group.slugs.some(
+                    (slug) =>
+                      categories.find((item) => item.slug === slug)?.count,
+                  )
+                }
+              >
                 <h3>{group.name}</h3>
-                {group.slugs.map((slug) => {
-                  const category = categories.find(
-                    (item) => item.slug === slug,
-                  );
-                  return (
-                    <a key={slug} href={`/category/${slug}`}>
-                      <span>{category?.name ?? categoryNames[slug]}</span>
-                      <small>
-                        {catalogStatus === 'ready'
-                          ? `${category?.count ?? 0} ${(category?.count ?? 0) === 1 ? 'entry' : 'entries'}`
-                          : '—'}
-                      </small>
-                      <ArrowRight size={15} />
-                    </a>
-                  );
-                })}
+                {group.slugs
+                  .filter(
+                    (slug) =>
+                      catalogStatus !== 'ready' ||
+                      (categories.find((item) => item.slug === slug)?.count ??
+                        0) > 0,
+                  )
+                  .map((slug) => {
+                    const category = categories.find(
+                      (item) => item.slug === slug,
+                    );
+                    return (
+                      <a key={slug} href={`/category/${slug}`}>
+                        <span>{category?.name ?? categoryNames[slug]}</span>
+                        <small>
+                          {catalogStatus === 'ready'
+                            ? `${category?.count ?? 0} ${(category?.count ?? 0) === 1 ? 'entry' : 'entries'}`
+                            : '—'}
+                        </small>
+                        <ArrowRight size={15} />
+                      </a>
+                    );
+                  })}
               </div>
             ))}
           </div>
-          <div className="archive-browser" aria-label="Filter archive entries">
-            <div className="browser-heading">
-              <div>
-                <p className="eyebrow">Full catalog</p>
-                <h3>Find a specific release</h3>
-              </div>
-              <span>{browseProducts.length} matching entries</span>
+          <div className="catalog-shortcut">
+            <div>
+              <h3>The full catalog, one search away.</h3>
+              <p>
+                Filter by developer, type, format, status, or release decade.
+              </p>
             </div>
-            <div className="browser-filters">
-              <label>
-                Developer
-                <select
-                  value={browseFilters.developer}
-                  onChange={(event) =>
-                    setBrowseFilters({
-                      ...browseFilters,
-                      developer: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">All developers</option>
-                  {browseOptions.developers.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Type
-                <select
-                  value={browseFilters.type}
-                  onChange={(event) =>
-                    setBrowseFilters({
-                      ...browseFilters,
-                      type: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">All types</option>
-                  {browseOptions.types.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Format
-                <select
-                  value={browseFilters.format}
-                  onChange={(event) =>
-                    setBrowseFilters({
-                      ...browseFilters,
-                      format: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">All formats</option>
-                  {browseOptions.formats.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Status
-                <select
-                  value={browseFilters.status}
-                  onChange={(event) =>
-                    setBrowseFilters({
-                      ...browseFilters,
-                      status: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">All statuses</option>
-                  <option value="Active">Current</option>
-                  <option value="Discontinued">Archived</option>
-                </select>
-              </label>
-              <label>
-                Decade
-                <select
-                  value={browseFilters.decade}
-                  onChange={(event) =>
-                    setBrowseFilters({
-                      ...browseFilters,
-                      decade: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">All decades</option>
-                  {browseOptions.decades.map((value) => (
-                    <option key={value} value={value}>
-                      {value}s
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() =>
-                  setBrowseFilters({
-                    developer: '',
-                    type: '',
-                    format: '',
-                    status: '',
-                    decade: '',
-                  })
-                }
-              >
-                Clear filters
-              </button>
-            </div>
-            <div className="browser-results">
-              {browseProducts.length ? (
-                browseProducts.map((product) => (
-                  <a
-                    key={`browse-${product.developerSlug}-${product.slug}`}
-                    href={`/plugin/${product.developerSlug}/${product.slug}`}
-                  >
-                    <span>{product.year}</span>
-                    <b>{product.name}</b>
-                    <span>{product.developer}</span>
-                    <small>
-                      {product.productType} · {product.formats}
-                    </small>
-                    <ArrowRight size={15} />
-                  </a>
-                ))
-              ) : (
-                <p className="empty-state">
-                  {catalogStatus === 'loading'
-                    ? 'Loading the archive…'
-                    : catalogStatus === 'error'
-                      ? 'The catalog is temporarily unavailable. Use Retry above.'
-                      : products.length
-                        ? 'No entries match those filters yet.'
-                        : 'No products have been documented yet.'}
-                </p>
-              )}
-            </div>
+            <a className="submit-button" href="/browse">
+              Browse all {stats ? number.format(stats.products) : ''} entries{' '}
+              <ArrowRight size={17} />
+            </a>
           </div>
         </section>
 

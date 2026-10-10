@@ -2,6 +2,8 @@ import { ArrowRight, ExternalLink } from 'lucide-react';
 import { getDeveloper, type ArchiveProduct } from '@/lib/archive';
 import { notFound } from 'next/navigation';
 import { pageMetadata } from '@/lib/seo';
+import { CatalogBrowser } from '@/app/components/catalog-browser';
+import { readCatalogState, type CatalogQuery } from '@/lib/catalog-ui';
 import { CorrectionForm } from '@/app/components/correction-form';
 
 export const dynamic = 'force-dynamic';
@@ -28,8 +30,10 @@ function developerOf(product: ArchiveProduct) {
 
 export default async function DeveloperPage({
   params,
+  searchParams,
 }: {
   params: { slug: string };
+  searchParams?: CatalogQuery | Promise<CatalogQuery>;
 }) {
   const developer = await getDeveloper(params.slug);
 
@@ -50,21 +54,6 @@ export default async function DeveloperPage({
 
   return (
     <main className="developer-page">
-      <header className="record-header">
-        <a className="wordmark" href="/">
-          <span className="mark">A</span>
-          <span>audioplugin.io</span>
-          <small>archive</small>
-        </a>
-        <nav>
-          <a href="/">Archive</a>
-          <a href="/developer/native-instruments">Developers</a>
-          <a href="/status/discontinued">Discontinued</a>
-        </nav>
-        <a className="record-contribute" href="#suggest">
-          Suggest an edit
-        </a>
-      </header>
       <div className="record-breadcrumb">
         <a href="/">Archive</a>
         <ArrowRight size={13} />
@@ -103,40 +92,10 @@ export default async function DeveloperPage({
         <div>
           <p className="eyebrow">Catalog</p>
           <h2>Products by {developer.name}</h2>
-          <div className="catalog-table">
-            <div className="catalog-head">
-              <span>Product</span>
-              <span>Initial release</span>
-              <span>Type</span>
-              <span>Status</span>
-            </div>
-            {products.length ? (
-              products.map((product) => (
-                <a
-                  href={`/plugin/${developer.slug}/${product.slug}`}
-                  key={product.id}
-                >
-                  <b>{product.name}</b>
-                  <span>{product.initial_release_year ?? '—'}</span>
-                  <span>{product.product_type ?? 'Software'}</span>
-                  <span
-                    className={
-                      product.status === 'discontinued'
-                        ? 'catalog-archived'
-                        : ''
-                    }
-                  >
-                    {product.status}
-                  </span>
-                  <ArrowRight size={14} />
-                </a>
-              ))
-            ) : (
-              <p className="empty-state">
-                No products are currently linked to this developer.
-              </p>
-            )}
-          </div>
+          <CatalogBrowser
+            entries={products}
+            initialState={readCatalogState((await searchParams) ?? {})}
+          />
         </div>
         <aside>
           <p className="eyebrow">Archive timeline</p>
