@@ -5,18 +5,32 @@ export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.supabase)
     return Response.json({ error: auth.error }, { status: 401 });
-  const view =
-    new URL(request.url).searchParams.get('view') === 'reviewed'
-      ? 'reviewed'
-      : 'pending';
-  let query = auth.supabase.from('developer_submissions').select('*').limit(50);
+  const params = new URL(request.url).searchParams;
+  const view = params.get('view') === 'reviewed' ? 'reviewed' : 'pending';
+  const rawPage = params.get('page') ?? '1';
+  const page = Number(rawPage);
+  if (
+    !/^\d+$/.test(rawPage) ||
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    page > 1000000
+  )
+    return Response.json({ error: 'Invalid page number.' }, { status: 400 });
+  const pageSize = 50;
+  const offset = (page - 1) * pageSize;
+  let query = auth.supabase
+    .from('developer_submissions')
+    .select('*', { count: 'exact' });
   query =
     view === 'pending'
       ? query.eq('status', 'pending').order('created_at', { ascending: true })
       : query
           .in('status', ['approved', 'rejected'])
           .order('reviewed_at', { ascending: false });
-  const { data, error } = await query;
+  query = query
+    .order('id', { ascending: true })
+    .range(offset, offset + pageSize - 1);
+  const { data, error, count } = await query;
   if (error)
     return Response.json(
       { error: 'Unable to load submissions.' },
@@ -81,7 +95,13 @@ export async function GET(request: Request) {
       },
       { status: 503 },
     );
-  return Response.json({ submissions, view });
+  return Response.json({
+    submissions,
+    view,
+    page,
+    total: count ?? 0,
+    pageSize,
+  });
 }
 
 export async function PATCH(request: Request) {

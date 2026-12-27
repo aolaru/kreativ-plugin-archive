@@ -43,29 +43,42 @@ export function SubmissionQueue({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<'pending' | 'reviewed'>('pending');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const loadSequence = useRef(0);
 
-  async function load(nextView = view) {
+  async function load(nextView = view, nextPage = page) {
     const sequence = ++loadSequence.current;
     setLoading(true);
     setError(null);
     setSubmissions([]);
     try {
-      const response = await fetch(`/api/admin/submissions?view=${nextView}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(
+        `/api/admin/submissions?view=${nextView}&page=${nextPage}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       const data = (await response.json()) as {
         error?: string;
         submissions: Submission[];
+        total: number;
+        pageSize: number;
       };
       if (sequence !== loadSequence.current) return;
       if (!response.ok) {
         setError(data.error ?? 'Unable to load submissions.');
         return;
       }
+      const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+      if (nextPage > lastPage) {
+        setPage(lastPage);
+        return;
+      }
+      setTotal(data.total);
       setSubmissions(data.submissions ?? []);
     } catch {
       if (sequence === loadSequence.current)
@@ -75,8 +88,11 @@ export function SubmissionQueue({
     }
   }
   useEffect(() => {
-    load(view);
-  }, [token, view]);
+    load(view, page);
+    return () => {
+      loadSequence.current++;
+    };
+  }, [token, view, page]);
 
   async function review(
     submissionId: string,
@@ -105,11 +121,9 @@ export function SubmissionQueue({
       if (!response.ok)
         setError(data.error ?? 'Unable to complete this review.');
       else {
-        setSubmissions((items) =>
-          items.filter((item) => item.id !== submissionId),
-        );
         setNotice(data.message);
         onReviewed();
+        await load(view, page);
       }
     } catch {
       setError('Unable to save this review. Please retry.');
@@ -136,7 +150,10 @@ export function SubmissionQueue({
       <div className="queue-tabs" role="tablist" aria-label="Submission status">
         <button
           className={view === 'pending' ? 'active' : ''}
-          onClick={() => setView('pending')}
+          onClick={() => {
+            setPage(1);
+            setView('pending');
+          }}
           role="tab"
           aria-selected={view === 'pending'}
         >
@@ -144,7 +161,10 @@ export function SubmissionQueue({
         </button>
         <button
           className={view === 'reviewed' ? 'active' : ''}
-          onClick={() => setView('reviewed')}
+          onClick={() => {
+            setPage(1);
+            setView('reviewed');
+          }}
           role="tab"
           aria-selected={view === 'reviewed'}
         >
@@ -334,6 +354,35 @@ export function SubmissionQueue({
             : 'No reviewed submissions yet.'}
         </p>
       ) : null}
+      {!loading && !error && total > 0 && (
+        <nav className="queue-pagination" aria-label="Submission pages">
+          <button
+            type="button"
+            disabled={page === 1 || busy !== null}
+            onClick={() => setPage(page - 1)}
+          >
+            Previous
+          </button>
+          <span aria-live="polite">
+            Page {page} of {Math.max(1, Math.ceil(total / 50))} · {total}{' '}
+            {view === 'pending' ? 'pending' : 'reviewed'}
+          </span>
+          <button
+            type="button"
+            disabled={page >= Math.ceil(total / 50) || busy !== null}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </button>
+          <button
+            type="button"
+            disabled={page >= Math.ceil(total / 50) || busy !== null}
+            onClick={() => setPage(Math.ceil(total / 50))}
+          >
+            Last page
+          </button>
+        </nav>
+      )}
     </section>
   );
 }

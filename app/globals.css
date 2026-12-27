@@ -2596,6 +2596,27 @@ footer a {
   gap: 8px;
   margin: 20px 0 4px;
 }
+.queue-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+}
+.queue-pagination button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+}
+.queue-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.queue-pagination span {
+  font-size: 14px;
+}
 .queue-tabs button {
   border: 1px solid #62786d;
   background: transparent;
