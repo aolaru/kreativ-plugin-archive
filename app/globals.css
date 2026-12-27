@@ -1745,10 +1745,11 @@ footer a {
     white-space: nowrap;
   }
   .record-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .record-visual,
   .record-title {
+    min-width: 0;
     padding: 43px 24px;
   }
   .plugin-panel {
