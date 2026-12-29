@@ -60,6 +60,20 @@ export default function PrivacyPage() {
             </p>
           </section>
           <section>
+            <h2>Website analytics</h2>
+            <p>
+              We use Cloudflare Web Analytics to understand page visits and
+              site performance. Its browser script sends usage and performance
+              measurements to Cloudflare. Cloudflare says it does not use
+              cookies or local storage for these measurements, or track people
+              across its customers’ websites. Read the{' '}
+              <a href="https://developers.cloudflare.com/web-analytics/">
+                Cloudflare Web Analytics documentation
+              </a>{' '}
+              for more information.
+            </p>
+          </section>
+          <section>
             <h2>Your choices</h2>
             <p>
               Do not submit information you do not want us to review. To correct

@@ -37,6 +37,11 @@ export default function RootLayout({
         className={`${manrope.variable} ${libre.variable} ${mono.variable}`}
       >
         <PublicShell>{children}</PublicShell>
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token":"cd3e7cd1e7214157a283bf5b5431b287"}'
+        />
       </body>
     </html>
   );
