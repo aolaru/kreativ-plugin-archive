@@ -32,6 +32,9 @@ const entries = [
     status: 'active',
     product_type: 'Wavetable Synthesizer',
     product_formats: [{ formats: { code: 'VST3' } }],
+    product_categories: [
+      { categories: { slug: 'wavetable', name: 'Wavetable' } },
+    ],
     updated_at: '2026-10-02',
   },
   {
@@ -42,6 +45,9 @@ const entries = [
     status: 'discontinued',
     product_type: 'Wavetable Synthesizer',
     product_formats: [{ formats: { code: 'VST' } }],
+    product_categories: [
+      { categories: { slug: 'wavetable', name: 'Wavetable' } },
+    ],
     updated_at: '2026-10-01',
   },
   {
@@ -53,11 +59,12 @@ const entries = [
     product_type: null,
   },
 ];
-test('catalog filters combine search, status, developer, format, type, and decade', () => {
+test('catalog filters combine category, search, status, developer, format, type, and decade', () => {
   const state = {
     ...catalog.blankCatalogState,
     q: 'xfer serum',
     developer: 'xfer-records',
+    category: 'wavetable',
     type: 'Wavetable Synthesizer',
     format: 'VST3',
     status: 'active',
@@ -69,6 +76,10 @@ test('catalog filters combine search, status, developer, format, type, and decad
   );
   assert.deepEqual(
     catalog.filterCatalog(entries, { ...state, status: 'discontinued' }),
+    [],
+  );
+  assert.deepEqual(
+    catalog.filterCatalog(entries, { ...state, category: 'reverb' }),
     [],
   );
   assert.equal(entries[0].slug, 'serum-2');
@@ -105,6 +116,7 @@ test('shareable filters preserve the collection path and safely encode searches'
     status: 'active',
     sort: 'year-asc',
     q: 'FM & synth / 2',
+    category: 'wavetable',
   };
   const href = catalog.catalogHref('/category/synthesizer', state);
   assert.ok(href.startsWith('/category/synthesizer?'));

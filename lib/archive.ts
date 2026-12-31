@@ -125,7 +125,9 @@ export async function getProducts(
     if (!ids.length) return [] as ArchiveProduct[];
     const { data, error } = await supabase
       .from('products')
-      .select('*, developers(name, slug), product_formats(formats(code, name))')
+      .select(
+        '*, developers(name, slug), product_formats(formats(code, name)), product_categories(categories(name, slug))',
+      )
       .in('id', ids)
       .order('initial_release_year', { ascending: false });
     checkError(error);
@@ -133,7 +135,9 @@ export async function getProducts(
   }
   let query = supabase
     .from('products')
-    .select('*, developers(name, slug), product_formats(formats(code, name))')
+    .select(
+      '*, developers(name, slug), product_formats(formats(code, name)), product_categories(categories(name, slug))',
+    )
     .order('initial_release_year', { ascending: false });
   if (filters.status) query = query.eq('status', filters.status);
   if (filters.year) query = query.eq('initial_release_year', filters.year);

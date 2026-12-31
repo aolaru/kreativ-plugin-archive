@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMetadata(
   'Browse the audio software archive',
-  'Search and filter documented audio software by developer, type, format, status, and release decade.',
+  'Search and filter documented audio software by category, developer, type, format, status, and release decade.',
   '/browse',
 );
 export default async function BrowsePage({

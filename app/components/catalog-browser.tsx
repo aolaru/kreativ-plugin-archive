@@ -54,6 +54,18 @@ export function CatalogBrowser({
       ),
     ).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1]));
+  const categories = [
+    ...new Map(
+      entries.flatMap(
+        (entry) =>
+          entry.product_categories?.flatMap((item) =>
+            item.categories
+              ? [[item.categories.slug, item.categories.name] as const]
+              : [],
+          ) ?? [],
+      ),
+    ).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1]));
   const types = [
     ...new Set(
       entries
@@ -167,6 +179,20 @@ export function CatalogBrowser({
         </summary>
         <div className="browser-filters">
           <label>
+            Category
+            <select
+              value={state.category}
+              onChange={(event) => filter('category', event.target.value)}
+            >
+              <option value="">All categories</option>
+              {categories.map(([slug, name]) => (
+                <option key={slug} value={slug}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Developer
             <select
               value={state.developer}
@@ -257,13 +283,15 @@ export function CatalogBrowser({
                 )
               }
             >
-              {key === 'developer'
-                ? (developers.find(([slug]) => slug === value)?.[1] ?? value)
-                : key === 'decade'
-                  ? `${value}s`
-                  : key === 'sort'
-                    ? `Sort: ${value.replaceAll('-', ' ')}`
-                    : value}
+              {key === 'category'
+                ? (categories.find(([slug]) => slug === value)?.[1] ?? value)
+                : key === 'developer'
+                  ? (developers.find(([slug]) => slug === value)?.[1] ?? value)
+                  : key === 'decade'
+                    ? `${value}s`
+                    : key === 'sort'
+                      ? `Sort: ${value.replaceAll('-', ' ')}`
+                      : value}
               <X size={14} />
             </button>
           ))}

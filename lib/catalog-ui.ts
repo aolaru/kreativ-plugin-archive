@@ -8,11 +8,15 @@ export type CatalogEntry = {
   updated_at?: string;
   developers?: { name: string; slug: string } | null;
   product_formats?: Array<{ formats?: { code: string } | null }>;
+  product_categories?: Array<{
+    categories?: { slug: string; name: string } | null;
+  }>;
 };
 
 export const blankCatalogState = {
   q: '',
   developer: '',
+  category: '',
   type: '',
   format: '',
   status: '',
@@ -58,6 +62,10 @@ export function filterCatalog<T extends CatalogEntry>(
       return (
         words.every((word) => searchable.includes(word)) &&
         (!state.developer || state.developer === entry.developers?.slug) &&
+        (!state.category ||
+          entry.product_categories?.some(
+            (item) => item.categories?.slug === state.category,
+          )) &&
         (!state.type || state.type === entry.product_type) &&
         (!state.format ||
           entry.product_formats?.some(
