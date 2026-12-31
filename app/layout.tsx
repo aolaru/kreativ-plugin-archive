@@ -25,7 +25,6 @@ export const metadata: Metadata = {
     'A community-maintained historical archive of audio plugins, virtual instruments, effects, and music software.',
   applicationName: 'audioplugin.io',
   robots: { index: true, follow: true },
-  icons: { icon: '/favicon.svg' },
 };
 
 export default function RootLayout({
@@ -33,6 +32,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="icon" href="/favicon.svg" />
+      </head>
       <body
         className={`${manrope.variable} ${libre.variable} ${mono.variable}`}
       >

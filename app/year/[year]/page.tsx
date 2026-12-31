@@ -3,13 +3,25 @@ import { getProducts } from '@/lib/archive';
 import { notFound } from 'next/navigation';
 import { pageMetadata } from '@/lib/seo';
 import { readCatalogState, type CatalogQuery } from '@/lib/catalog-ui';
+import { cache } from 'react';
 export const dynamic = 'force-dynamic';
-export function generateMetadata({ params }: { params: { year: string } }) {
-  return pageMetadata(
-    `Audio software first released in ${params.year}`,
-    `Browse documented audio software first released in ${params.year}.`,
-    `/year/${params.year}`,
-  );
+const productsForYear = cache((year: number) => getProducts({ year }));
+export async function generateMetadata({
+  params,
+}: {
+  params: { year: string };
+}) {
+  const year = Number(params.year);
+  const valid = /^\d{4}$/.test(params.year) && year >= 1950 && year <= 2100;
+  const entries = valid ? await productsForYear(year) : [];
+  return {
+    ...pageMetadata(
+      `Audio software first released in ${params.year}`,
+      `Browse documented audio software first released in ${params.year}.`,
+      `/year/${params.year}`,
+    ),
+    robots: { index: entries.length > 0, follow: true },
+  };
 }
 export default async function YearPage({
   params,
@@ -20,7 +32,7 @@ export default async function YearPage({
 }) {
   const year = Number(params.year);
   if (!/^\d{4}$/.test(params.year) || year < 1950 || year > 2100) notFound();
-  const entries = await getProducts({ year });
+  const entries = await productsForYear(year);
   return (
     <main className="browse-page">
       <section className="browse-hero">

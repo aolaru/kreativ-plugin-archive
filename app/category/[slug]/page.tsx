@@ -3,19 +3,31 @@ import { getCategories, getProducts } from '@/lib/archive';
 import { notFound } from 'next/navigation';
 import { indexLabel, pageMetadata } from '@/lib/seo';
 import { readCatalogState, type CatalogQuery } from '@/lib/catalog-ui';
+import { cache } from 'react';
 export const dynamic = 'force-dynamic';
+const productsForCategory = cache((category: string) =>
+  getProducts({ category }),
+);
 const additionalCategories = [
   'drum-machine',
   'compressor',
   'audio-editor',
   'plugin-host',
 ];
-export function generateMetadata({ params }: { params: { slug: string } }) {
-  return pageMetadata(
-    `${indexLabel(params.slug)} archive`,
-    `Explore documented ${indexLabel(params.slug).toLowerCase()} products, developers, and release history.`,
-    `/category/${params.slug}`,
-  );
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}) {
+  const entries = await productsForCategory(params.slug);
+  return {
+    ...pageMetadata(
+      `${indexLabel(params.slug)} archive`,
+      `Explore documented ${indexLabel(params.slug).toLowerCase()} products, developers, and release history.`,
+      `/category/${params.slug}`,
+    ),
+    robots: { index: entries.length > 0, follow: true },
+  };
 }
 export default async function CategoryPage({
   params,
@@ -33,7 +45,7 @@ export default async function CategoryPage({
   const label =
     categories.find((category) => category.slug === params.slug)?.name ??
     indexLabel(params.slug);
-  const entries = await getProducts({ category: params.slug });
+  const entries = await productsForCategory(params.slug);
   return (
     <main className="browse-page">
       <section className="browse-hero">
